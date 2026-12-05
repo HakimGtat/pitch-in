@@ -29,11 +29,14 @@ Concept doc: https://claude.ai/artifact/QDZaGyavBmnQaPw3fGApWS. Build plan doc: 
 | Owner approval | A per-project setting in `COORDINATOR.md`. On: the coordinator shows the owner each hand-off and commits only after a yes. Off: it commits as it plans |
 | Usage estimate | Three bands: Light (under 20 minutes), Medium (20 to 60 minutes), Heavy (one long session) |
 | Run in Claude | Claude Code on the web, workspace repo selected, one-line prompt: "Do the hand-off in `handoffs/<id>/HANDOFF.md`" |
-| Results | A `handoff/<id>` branch on the workspace repo with the deliverable and a RESULT.md. Code for a product repo also opens a PR there, linked from RESULT.md |
+| Results | A pull request into the workspace repo whose body starts with `Hand-off: <id>` and adds `handoffs/<id>/RESULT.md` next to the deliverable. Code for a product repo also opens a PR there, linked from RESULT.md. Not a fixed branch name: cloud sessions push to a branch they name themselves, and a PR works with any branch. The coordinator merges accepted results, so later hand-offs can point at them |
 | Status | Read from GitHub when the page loads. No webhooks, no worker |
-| Two people on one hand-off | Never. Once someone presses Run in Claude, the hand-off is hidden from everyone else. If no result branch arrives within 24 hours, it goes back on the board |
+| Two people on one hand-off | Never. Once someone presses Run in Claude, the hand-off is hidden from everyone else. If no result PR arrives within 24 hours, it goes back on the board |
 | Who can see what | Everything is public inside the company for now |
 | Team | One GitHub team with write access to every workspace repo |
+| Standing run rules | In the workspace repo's `CLAUDE.md`, which every run loads. Each hand-off carries only what is specific to it, so the coordinator never writes the same rules twice |
+| Model | The hand-off suggests one. Sonnet by default; Opus only for hard debugging, architecture or polished writing. Anthropic found an Opus lead with Sonnet workers beat a single Opus agent by 90% on research tasks ([source](https://www.anthropic.com/engineering/multi-agent-research-system)) |
+| Checking results | The coordinator reads RESULT.md, not the diff. Each Done when line carries its own evidence, and the coordinator verifies one. The run does the checking work; the owner's session only confirms it |
 
 ## The hand-off
 
@@ -43,17 +46,20 @@ Every hand-off has the same six parts, so any Claude can run it and the coordina
 # <Hand-off title>
 Kind: research | code | website | backend | map | document
 Estimate: Light | Medium | Heavy
+Model: <suggestion, optional>
 After: <ids of hand-offs that must return first, or nothing>
+Repos: <other owner/repo slugs the run needs, or nothing>
 
 ## Goal
 ## Context
 ## Deliverable
 ## Done when
-## Ground rules
-## Return
+## Ground rules   (optional)
 ```
 
-Context is attached, not referenced: the coworker's Claude never sees the coordinator's chat. Done when is a list of yes/no checks the coordinator verifies itself. RESULT.md says what was done, where it is, what was assumed, what is left, and how long the run took.
+Context is attached, not referenced: the coworker's Claude never sees the coordinator's chat. Shared material lives in `context/` in the workspace repo, and hand-offs point to it. Done when is a list of yes/no checks; the run copies them into RESULT.md with evidence for each. RESULT.md also says what was done, where it is, what was assumed, what is left, and how long the run took. How to return a result is a standing rule in the workspace `CLAUDE.md`, so it isn't a section of every hand-off.
+
+The templates are in `templates/workspace/`: `CLAUDE.md` (rules for every run), `COORDINATOR.md` (instructions for the owner's coordinator), `context/decisions.md` and an example hand-off. `src/lib/handoff.ts` parses hand-offs and results.
 
 ## Data model
 
@@ -76,19 +82,19 @@ Done when: sign-in, the admin page and an empty board work, and the remaining te
 
 ### Step 2: The hand-off template and the coordinator's instructions
 
-Write `templates/HANDOFF.md` and `templates/COORDINATOR.md`. The coordinator file tells the owner's Claude how to split work, when to do it itself, how to write and commit a hand-off, how to read results back, and how the approval setting works. Add a parser for the hand-off header and sections, with tests.
+Write the workspace templates in `templates/workspace/`: `CLAUDE.md` with the rules every run follows, `COORDINATOR.md` telling the owner's Claude how to split work, when to do it itself, how to write and commit a hand-off, how to read results back and how the approval setting works, and an example hand-off. Add a parser for hand-offs and results, with tests. (Built 2026-12-05.)
 
 Done when: a hand-off written from the template parses, and a malformed one gives a clear error.
 
 ### Step 3: The board
 
-The admin connects a workspace repo and names its coordinator. The board reads `handoffs/` from each repo and lists hand-offs by project, with kind, band and status: open, waiting (its After hand-offs aren't back), started (hidden from others), or returned (a `handoff/<id>` branch with a RESULT.md exists). A filter picks Light, Medium or Heavy.
+The admin connects a workspace repo and names its coordinator. The board reads `handoffs/` from each repo and lists hand-offs by project, with kind, band and status: open, waiting (its After hand-offs aren't back), started (hidden from others), returned (a PR whose body starts with `Hand-off: <id>` is open), or done (that PR is merged). A filter picks Light, Medium or Heavy.
 
 Done when: hand-offs committed to a test workspace repo show on the board with the right status.
 
 ### Step 4: Run in Claude
 
-One button opens Claude Code on the web with the workspace repo and the one-line prompt. The site records who pressed it and hides the hand-off from everyone else. It comes back after 24 hours without a result branch.
+One button opens Claude Code on the web with the workspace repo and the one-line prompt. The site records who pressed it and hides the hand-off from everyone else. It comes back after 24 hours without a result PR.
 
 Done when: pressing the button opens a working session, and a second account no longer sees that hand-off.
 

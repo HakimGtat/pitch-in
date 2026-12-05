@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project status
 
-**Pitch In** is being rebuilt as a simple hand-off board. A coordinator Claude (the owner's own Claude Code session) plans a project and, wherever it would spawn a thread or subagent, commits a self-contained hand-off to the project's workspace repo. A coworker presses Run in Claude on the board, their Claude does the work and pushes a `handoff/<id>` branch with a RESULT.md, and the coordinator reads it back. Step 1 (strip-down) is done; step 2 (the hand-off template and coordinator instructions) is next.
+**Pitch In** is being rebuilt as a simple hand-off board. A coordinator Claude (the owner's own Claude Code session) plans a project and, wherever it would spawn a thread or subagent, commits a self-contained hand-off to the project's workspace repo. A coworker presses Run in Claude on the board, their Claude does the work and opens a PR on the workspace repo (body starts `Hand-off: <id>`) with a RESULT.md, and the coordinator reads it back. Steps 1 (strip-down) and 2 (workspace templates in `templates/workspace/`, parser in `src/lib/handoff.ts`) are done; step 3 (the board) is next.
 
 - `plan.md` is the source of truth: rules, decisions, the hand-off format, data model and build steps.
 - The previous build (checks, locks, milestones, review packets) is tagged `pitch-in-v1`. Use it only as reference; never bring its machinery back.
@@ -38,7 +38,7 @@ Build one step at a time, in the order `plan.md` lists them, and stop when that 
 - **No upfront costs.** Everything runs locally with `docker compose` (web app and Postgres). No paid services, no hosted dependencies.
 - **One install per company.** No multi-company or tenant support.
 - **The site never holds Claude logins and never starts runs.** It only builds Run in Claude links (`https://claude.ai/code?prompt=...&repositories=owner/repo`) that a person opens in their own session.
-- **GitHub is the only return channel, and the workspace repo is the board's database.** Hand-offs, results and their status live there. Postgres only holds people, the audit log, workspace repos and who started what.
+- **GitHub is the only return channel, and the workspace repo is the board's database.** Hand-offs, results and their status live there. Templates for a workspace repo are in `templates/workspace/`. Postgres only holds people, the audit log, workspace repos and who started what.
 - **Permissions come from GitHub.** Sign-in is limited to one GitHub team; posting hand-offs and pushing results need write access to the workspace repo. The only site-side controls are the main admin (seeded from `MAIN_ADMIN_GITHUB_LOGIN`) and a block list.
 - **A coworker's part ends when they push.** Never add a step that asks them to come back. Their Claude decides anything unclear and notes it in RESULT.md.
 - **No limits on hand-offs.** No line caps, word limits, size checks or required file lists. Don't add checks the coordinator can do itself.

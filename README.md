@@ -8,7 +8,7 @@ The plan is in [plan.md](plan.md). The previous, larger build is tagged `pitch-i
 
 ## Status
 
-Step 1 of [plan.md](plan.md) is done: the old machinery is gone, and what's left is GitHub sign-in, the admin page and an empty board. Step 2, the hand-off template and the coordinator's instructions, is next.
+Steps 1 and 2 of [plan.md](plan.md) are done: GitHub sign-in, the admin page, an empty board, and the workspace templates in [templates/workspace/](templates/workspace/) that a project's coordinator and its hand-off runs follow. Step 3, the board, is next.
 
 ## Running it
 
@@ -61,6 +61,8 @@ Needs Node 24.
 | Session cookie (signed, 12 hours, user re-loaded on every request) | `src/lib/auth/session.ts`, `src/lib/auth/current-user.ts` |
 | Admin actions: block, unblock, hand over | `src/lib/admin.ts`, `src/app/actions.ts` |
 | GitHub App manifest flow | `src/lib/github/manifest.ts`, `src/app/setup/` |
+| Hand-off and result parser (pure) | `src/lib/handoff.ts` |
+| Workspace repo templates | `templates/workspace/` |
 | Pages | `src/app/` |
 
 Roles come from GitHub. Org owners are admins, and posting hand-offs or pushing results needs write access to the workspace repo. The site only adds a main admin and a block list, and every role change, block and admin action is written to `audit_log`.
