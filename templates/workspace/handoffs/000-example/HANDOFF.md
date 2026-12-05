@@ -1,6 +1,6 @@
 # Compare three free map tile providers for the store locator
 Kind: research
-Estimate: Light
+Estimate: Medium
 Model: sonnet
 After: nothing
 Repos: nothing
@@ -9,9 +9,8 @@ Repos: nothing
 Pick the map tiles for the store locator page, so the website hand-off can use them without anyone deciding again. The project has no budget, so the tiles must be free for about 5,000 map views a month.
 
 ## Context
+- Read `FACTS.md` section 1 (budget and the owner's rules on sign-ups) and section 3 (static HTML and JavaScript with Leaflet 1.9, no server, no build step).
 - The store locator shows 40 stores in Ontario on one interactive map. The store list is in `data/stores.csv` in this repo.
-- The site is static HTML and JavaScript with Leaflet 1.9. No server, no build step.
-- The owner said: "No sign-up that needs a credit card. Attribution in the corner is fine."
 - Already ruled out: Google Maps (needs billing), Mapbox (needs a card on file).
 
 ## Deliverable
