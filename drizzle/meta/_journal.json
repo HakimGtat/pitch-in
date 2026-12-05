@@ -5,29 +5,8 @@
     {
       "idx": 0,
       "version": "7",
-      "when": 1795470290047,
+      "when": 1796446869294,
       "tag": "0000_init",
-      "breakpoints": true
-    },
-    {
-      "idx": 1,
-      "version": "7",
-      "when": 1795481504949,
-      "tag": "0001_m2_projects",
-      "breakpoints": true
-    },
-    {
-      "idx": 2,
-      "version": "7",
-      "when": 1795544941208,
-      "tag": "0002_m4_questions",
-      "breakpoints": true
-    },
-    {
-      "idx": 3,
-      "version": "7",
-      "when": 1795580154017,
-      "tag": "0003_adoption_profile",
       "breakpoints": true
     }
   ]

@@ -1,1 +1,0 @@
-ALTER TABLE "adoptions" ADD COLUMN "profile" "profile";

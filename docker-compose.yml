@@ -1,4 +1,4 @@
-# Pitch In: web app, worker, webhook relay and Postgres, all local.
+# Pitch In: web app and Postgres, all local.
 # Start with: docker compose up -d --build
 
 # Fixed name, so container and volume names don't depend on the folder name.
@@ -48,23 +48,6 @@ services:
     depends_on:
       migrate:
         condition: service_completed_successfully
-
-  worker:
-    <<: *app
-    command: ["node", "dist/worker.mjs"]
-    depends_on:
-      migrate:
-        condition: service_completed_successfully
-
-  # Forwards GitHub webhooks from the smee.io channel in SMEE_URL to the web app.
-  relay:
-    <<: *app
-    command: ["node", "dist/relay.mjs"]
-    environment:
-      RELAY_TARGET: http://web:3000/api/github/webhooks
-    restart: on-failure
-    depends_on:
-      - web
 
 volumes:
   pgdata:

@@ -15,31 +15,26 @@ const now = new Date("2026-11-23T12:00:00Z");
 describe("GitHub App manifest", () => {
   const manifest = buildManifest({
     appUrl: "http://localhost:3000",
-    smeeUrl: "https://smee.io/abc",
     org: "example-org",
   });
 
-  it("sends webhooks to the smee channel and redirects back to this site", () => {
-    expect(manifest.hook_attributes).toEqual({ url: "https://smee.io/abc", active: true });
+  it("has no webhook and redirects back to this site", () => {
+    expect(manifest).not.toHaveProperty("hook_attributes");
     expect(manifest.redirect_url).toBe("http://localhost:3000/setup/callback");
     expect(manifest.callback_urls).toEqual(["http://localhost:3000/api/auth/github/callback"]);
     expect(manifest.public).toBe(false);
   });
 
-  it("asks for exactly the permissions in the plan", () => {
+  it("asks only to read repos and team membership", () => {
     expect(manifest.default_permissions).toEqual({
       contents: "read",
       metadata: "read",
-      statuses: "read",
       members: "read",
-      pull_requests: "write",
-      checks: "write",
     });
-    expect(manifest.default_events).toEqual(["pull_request", "check_suite", "check_run", "push", "issue_comment"]);
   });
 
   it("keeps the App name within GitHub's 34-character limit", () => {
-    const long = buildManifest({ appUrl: "http://x", smeeUrl: "https://smee.io/a", org: "a-very-long-organization-name-indeed" });
+    const long = buildManifest({ appUrl: "http://x", org: "a-very-long-organization-name-indeed" });
     expect(long.name.length).toBeLessThanOrEqual(34);
   });
 
@@ -72,7 +67,6 @@ describe("manifest code conversion", () => {
     slug: "pitch-in-example-org",
     client_id: "Iv1.fake",
     client_secret: "fake-secret",
-    webhook_secret: "fake-hook-secret",
     pem: "-----BEGIN RSA PRIVATE KEY-----\nFAKE\n-----END RSA PRIVATE KEY-----\n",
     html_url: "https://github.com/apps/pitch-in-example-org",
   };
@@ -113,7 +107,6 @@ describe("config", () => {
     const config = parseConfig(baseEnv);
     expect(config.githubApp).toBeNull();
     expect(config.appUrl).toBe("http://localhost:3000");
-    expect(config.aiTeam).toBe("ai-team");
   });
 
   it("lists every problem at once", () => {

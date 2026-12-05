@@ -4,7 +4,6 @@ import {
   blockUser,
   handOverMainAdmin,
   PermissionError,
-  setProfile,
   unblockUser,
 } from "@/lib/admin";
 import type { Db } from "@/lib/db/client";
@@ -72,24 +71,5 @@ describe("admin actions", () => {
   it("allows only one main admin in the database", async () => {
     await insertUser(db, { handle: "boss", isMainAdmin: true });
     await expect(insertUser(db, { handle: "other", isMainAdmin: true })).rejects.toThrow();
-  });
-
-  it("records profile changes, by the person or by an admin", async () => {
-    const owner = await insertUser(db, { handle: "owner", isOrgOwner: true });
-    const alice = await insertUser(db, { handle: "alice", profile: null });
-
-    await setProfile(db, alice.id, alice.id, "guided");
-    await setProfile(db, owner.id, alice.id, "developer");
-    expect((await reload(alice.id)).profile).toBe("developer");
-    expect((await audit()).map((a) => [a.action, a.actorId])).toEqual([
-      ["profile.chosen", alice.id],
-      ["profile.changed", owner.id],
-    ]);
-  });
-
-  it("stops a member changing someone else's profile", async () => {
-    const alice = await insertUser(db, { handle: "alice" });
-    const bob = await insertUser(db, { handle: "bob" });
-    await expect(setProfile(db, alice.id, bob.id, "guided")).rejects.toThrow(PermissionError);
   });
 });

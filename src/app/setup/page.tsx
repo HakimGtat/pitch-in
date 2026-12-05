@@ -1,11 +1,7 @@
-import { LocalTime } from "@/components/local-time";
 import { buttonClass, Card, Code, PageTitle } from "@/components/ui";
 import { getConfig } from "@/lib/config";
-import { getDb } from "@/lib/db/client";
 import { buildManifest, createSetupState, manifestFormAction } from "@/lib/github/manifest";
 import { getGitHubStatus } from "@/lib/github/status";
-import { WEBHOOK_JOB, type GitHubWebhookJob } from "@/lib/github/webhook";
-import { recentJobs } from "@/lib/jobs";
 
 function Step({
   n,
@@ -38,7 +34,6 @@ function Step({
 export default async function Setup() {
   const config = getConfig();
   const status = await getGitHubStatus(config);
-  const [lastWebhook] = await recentJobs(getDb(), WEBHOOK_JOB, 1);
   const app = status.app;
 
   return (
@@ -53,25 +48,7 @@ export default async function Setup() {
       />
       <Card>
         <ol>
-          <Step n={1} done={status.smeeConfigured} title="Create a webhook relay channel">
-            {status.smeeConfigured ? (
-              <p>
-                <Code>SMEE_URL</Code> is set. Keep that URL private: anyone with it can read webhook contents (titles
-                and file names, not code).
-              </p>
-            ) : (
-              <p>
-                Open{" "}
-                <a href="https://smee.io/new" className="font-medium underline" target="_blank" rel="noreferrer">
-                  smee.io/new
-                </a>
-                , copy the channel URL into <Code>SMEE_URL</Code> in <Code>.env</Code>, then run{" "}
-                <Code>docker compose up -d</Code>.
-              </p>
-            )}
-          </Step>
-
-          <Step n={2} done={Boolean(app)} title={`Register the Pitch In GitHub App on ${config.org}`}>
+          <Step n={1} done={Boolean(app)} title={`Register the Pitch In GitHub App on ${config.org}`}>
             {app ? (
               <p>
                 Registered as{" "}
@@ -80,7 +57,7 @@ export default async function Setup() {
                 </a>
                 .
               </p>
-            ) : status.smeeConfigured ? (
+            ) : (
               <>
                 <p>
                   GitHub shows you the App&apos;s name and permissions before creating it. Afterwards it sends you
@@ -91,26 +68,24 @@ export default async function Setup() {
                     type="hidden"
                     name="manifest"
                     value={JSON.stringify(
-                      buildManifest({ appUrl: config.appUrl, smeeUrl: config.smeeUrl!, org: config.org }),
+                      buildManifest({ appUrl: config.appUrl, org: config.org }),
                     )}
                   />
                   <button className={`${buttonClass} mt-2`}>Register on GitHub</button>
                 </form>
               </>
-            ) : (
-              <p>Finish step 1 first.</p>
             )}
           </Step>
 
-          <Step n={3} done={app?.installed === true} title={`Install the App on ${config.org}`}>
+          <Step n={2} done={app?.installed === true} title={`Install the App on ${config.org}`}>
             {!app ? (
-              <p>After step 2.</p>
+              <p>After step 1.</p>
             ) : app.installed === true ? (
               <p>Installed.</p>
             ) : (
               <>
                 {app.installed === null ? <p>Couldn&apos;t reach GitHub to check. Reload to try again.</p> : null}
-                <p>Install it on the org. You can pick only the trial repos.</p>
+                <p>Install it on the org. You can pick only the workspace repos.</p>
                 <a href={app.installUrl} className={`${buttonClass} mt-2`}>
                   Install on GitHub
                 </a>
@@ -118,21 +93,7 @@ export default async function Setup() {
             )}
           </Step>
 
-          <Step n={4} done={Boolean(lastWebhook)} title="Check that webhooks arrive">
-            {lastWebhook ? (
-              <p>
-                Last webhook: <Code>{(lastWebhook.payload as GitHubWebhookJob).event}</Code> at{" "}
-                <LocalTime value={lastWebhook.createdAt} />.
-              </p>
-            ) : (
-              <p>
-                Installing the App sends one. If nothing shows up here, check{" "}
-                <Code>docker compose logs relay web</Code>.
-              </p>
-            )}
-          </Step>
-
-          <Step n={5} done={false} title="Sign in">
+          <Step n={3} done={false} title="Sign in">
             <p>
               Members of the <strong>{config.signInTeam}</strong> team can sign in. The first time{" "}
               <Code>@{config.mainAdminLogin}</Code> signs in, they become the main admin.

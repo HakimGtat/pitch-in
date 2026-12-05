@@ -1,7 +1,7 @@
 import { migrate } from "drizzle-orm/node-postgres/migrator";
 import { createDb } from "@/lib/db/client";
 
-// Applies the SQL files in ./drizzle. Runs once before the web app and worker start.
+// Applies the SQL files in ./drizzle. Runs once before the web app starts.
 
 async function main() {
   const url = process.env.DATABASE_URL;
