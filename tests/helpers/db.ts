@@ -15,7 +15,7 @@ export async function createTestDb(): Promise<{ db: Db; reset: () => Promise<voi
     db: db as unknown as Db,
     reset: async () => {
       await db.execute(
-        sql`TRUNCATE audit_log, alerts, jobs, reviews, questions, submissions, adoptions, tasks, milestones, projects, repos, users RESTART IDENTITY CASCADE`,
+        sql`TRUNCATE audit_log, users RESTART IDENTITY CASCADE`,
       );
     },
     close: () => client.close(),
@@ -30,7 +30,6 @@ export async function insertUser(
     .insert(schema.users)
     .values({
       githubId: Math.floor(Math.random() * 1_000_000_000),
-      profile: "developer",
       ...overrides,
     })
     .returning();

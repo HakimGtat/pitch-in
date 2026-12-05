@@ -22,14 +22,13 @@ export interface SignInGitHub {
 
 export type SignInSettings = {
   signInTeam: string;
-  aiTeam: string;
   mainAdminLogin: string;
 };
 
 export type SignInRefusal = "not_in_team" | "invite_pending" | "blocked";
 
 export type SignInResult =
-  | { ok: true; userId: number; needsWelcome: boolean }
+  | { ok: true; userId: number }
   | { ok: false; reason: SignInRefusal; login: string };
 
 /** Sign-in rule: GitHub team membership first, then the site's block list. */
@@ -95,8 +94,6 @@ export async function completeSignIn(
     return { ok: false, reason: decision.reason, login: identity.login };
   }
 
-  const inAiTeam =
-    (await github.teamMembership(identity.login, settings.aiTeam)) === "active";
   const isOrgOwner = await github.isOrgOwner(identity.login);
 
   return db.transaction(async (tx) => {
@@ -104,7 +101,6 @@ export async function completeSignIn(
       handle: identity.login,
       name: identity.name,
       avatarUrl: identity.avatarUrl,
-      inAiTeam,
       isOrgOwner,
       membershipCheckedAt: now,
       lastSignInAt: now,
@@ -137,14 +133,6 @@ export async function completeSignIn(
           details: { source: "github" },
         });
       }
-      if (existing.inAiTeam !== inAiTeam) {
-        await writeAudit(tx, {
-          actorId: null,
-          action: inAiTeam ? "role.ai_team_added" : "role.ai_team_removed",
-          target: identity.login,
-          details: { source: "github" },
-        });
-      }
     }
 
     const [holder] = await tx
@@ -171,6 +159,6 @@ export async function completeSignIn(
       });
     }
 
-    return { ok: true, userId: user.id, needsWelcome: user.profile === null };
+    return { ok: true, userId: user.id };
   });
 }

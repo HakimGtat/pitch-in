@@ -8,44 +8,34 @@ export type GitHubAppManifest = {
   name: string;
   url: string;
   description: string;
-  hook_attributes: { url: string; active: boolean };
   redirect_url: string;
   callback_urls: string[];
   setup_url: string;
   public: boolean;
   request_oauth_on_install: boolean;
   default_permissions: Record<string, "read" | "write">;
-  default_events: string[];
 };
 
 const MAX_APP_NAME = 34; // GitHub's limit for App names
 
-export function buildManifest(opts: {
-  appUrl: string;
-  smeeUrl: string;
-  org: string;
-}): GitHubAppManifest {
+export function buildManifest(opts: { appUrl: string; org: string }): GitHubAppManifest {
   return {
     // App names are unique across GitHub, so include the org. GitHub lets the admin edit it.
     name: `Pitch In ${opts.org}`.slice(0, MAX_APP_NAME),
     url: opts.appUrl,
     description: "Pick up part of a coworker's project.",
-    hook_attributes: { url: opts.smeeUrl, active: true },
     redirect_url: `${opts.appUrl}/setup/callback`,
     callback_urls: [`${opts.appUrl}/api/auth/github/callback`],
     setup_url: `${opts.appUrl}/setup`,
     public: false,
     request_oauth_on_install: false,
+    // Sign-in checks team membership; the board reads hand-offs and result
+    // branches from workspace repos. No webhooks: status is read on page load.
     default_permissions: {
       contents: "read",
       metadata: "read",
-      statuses: "read",
       members: "read",
-      pull_requests: "write",
-      checks: "write",
     },
-    // installation events are always sent; these are the extra ones.
-    default_events: ["pull_request", "check_suite", "check_run", "push", "issue_comment"],
   };
 }
 
@@ -84,7 +74,6 @@ export type ManifestConversion = {
   slug: string;
   client_id: string;
   client_secret: string;
-  webhook_secret: string;
   pem: string;
   html_url: string;
   owner?: { login: string };
@@ -120,7 +109,6 @@ export function envLinesFor(conv: ManifestConversion): string {
     `GITHUB_APP_SLUG=${conv.slug}`,
     `GITHUB_APP_CLIENT_ID=${conv.client_id}`,
     `GITHUB_APP_CLIENT_SECRET=${conv.client_secret}`,
-    `GITHUB_APP_WEBHOOK_SECRET=${conv.webhook_secret}`,
     `GITHUB_APP_PRIVATE_KEY=${Buffer.from(conv.pem, "utf8").toString("base64")}`,
   ].join("\n");
 }

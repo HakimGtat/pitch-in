@@ -34,7 +34,6 @@ export async function GET(request: NextRequest) {
   try {
     const result = await completeSignIn(getDb(), createSignInGitHub(config), code, {
       signInTeam: config.signInTeam,
-      aiTeam: config.aiTeam,
       mainAdminLogin: config.mainAdminLogin,
     });
     if (!result.ok) {
@@ -42,7 +41,7 @@ export async function GET(request: NextRequest) {
       return fail(result.reason);
     }
 
-    const res = to(result.needsWelcome ? "/welcome" : "/");
+    const res = to("/");
     res.cookies.set(
       SESSION_COOKIE,
       await createSessionToken(result.userId, config.sessionSecret),

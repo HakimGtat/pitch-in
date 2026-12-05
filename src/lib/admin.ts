@@ -4,7 +4,6 @@ import type { Db } from "./db/client";
 import { users, type User } from "./db/schema";
 import {
   canBlock,
-  canChangeProfile,
   canHandOverMainAdmin,
   canUnblock,
   type Decision,
@@ -12,8 +11,6 @@ import {
 
 /** Thrown when a permission rule says no. The message is safe to show. */
 export class PermissionError extends Error {}
-
-type Profile = NonNullable<User["profile"]>;
 
 export async function getUser(db: Db, id: number): Promise<User> {
   const [user] = await db.select().from(users).where(eq(users.id, id));
@@ -95,36 +92,6 @@ export async function handOverMainAdmin(
       details: { from: actor.handle, to: target.handle },
     });
   });
-}
-
-export async function setProfile(
-  db: Db,
-  actorId: number,
-  targetId: number,
-  profile: Profile,
-  now: Date = new Date(),
-): Promise<void> {
-  await db.transaction(async (tx) => {
-    const actor = await getUser(tx, actorId);
-    const target = await getUser(tx, targetId);
-    enforce(canChangeProfile(actor, target));
-    if (target.profile === profile) return;
-    await tx
-      .update(users)
-      .set({ profile, updatedAt: now })
-      .where(eq(users.id, target.id));
-    await writeAudit(tx, {
-      actorId: actor.id,
-      action: target.profile === null ? "profile.chosen" : "profile.changed",
-      target: target.handle,
-      details: { from: target.profile, to: profile },
-    });
-  });
-}
-
-/** "How much do you want to take on?" Only a board default, so it isn't audited. */
-export async function setTakeOn(db: Db, userId: number, takeOn: User["takeOn"], now: Date = new Date()): Promise<void> {
-  await db.update(users).set({ takeOn, updatedAt: now }).where(eq(users.id, userId));
 }
 
 export async function listUsers(db: Db): Promise<User[]> {

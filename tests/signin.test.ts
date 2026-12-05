@@ -15,7 +15,6 @@ import { createTestDb } from "./helpers/db";
 
 const settings = {
   signInTeam: "wishlist-users",
-  aiTeam: "ai-team",
   mainAdminLogin: "Boss",
 };
 
@@ -50,7 +49,6 @@ const world = {
   people: { boss, alice, mallory: outsider, newbie: invited } as Record<string, GitHubIdentity>,
   teams: {
     "wishlist-users": { boss: "active", alice: "active", newbie: "pending" },
-    "ai-team": { alice: "active" },
   } as Record<string, Record<string, TeamState>>,
   owners: ["boss"],
 };
@@ -94,10 +92,10 @@ describe("completeSignIn", () => {
 
   it("signs in a team member and creates their account", async () => {
     const result = await completeSignIn(db, github, "alice", settings);
-    expect(result).toMatchObject({ ok: true, needsWelcome: true });
+    expect(result).toMatchObject({ ok: true });
 
     const [row] = await db.select().from(users).where(eq(users.githubId, 2));
-    expect(row).toMatchObject({ handle: "alice", inAiTeam: true, isOrgOwner: false, isMainAdmin: false });
+    expect(row).toMatchObject({ handle: "alice", isOrgOwner: false, isMainAdmin: false });
     expect(row.membershipCheckedAt).toBeInstanceOf(Date);
     expect((await audit()).map((a) => a.action)).toEqual(["user.first_sign_in"]);
   });
@@ -160,10 +158,9 @@ describe("completeSignIn", () => {
 
   it("records role changes it picks up from GitHub", async () => {
     await completeSignIn(db, github, "alice", settings);
-    github = fakeGitHub({ ...world, teams: { ...world.teams, "ai-team": {} }, owners: ["boss", "alice"] });
+    github = fakeGitHub({ ...world, owners: ["boss", "alice"] });
     await completeSignIn(db, github, "alice", settings);
     const actions = (await audit()).map((a) => a.action);
-    expect(actions).toContain("role.ai_team_removed");
     expect(actions).toContain("role.org_owner_added");
   });
 });

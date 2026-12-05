@@ -16,15 +16,12 @@ const configSchema = z.object({
     .refine((v) => !v.startsWith("replace-me"), "is still the example value. Generate a real one (see .env.example)"),
   GITHUB_ORG: z.string().min(1, "is required"),
   GITHUB_SIGNIN_TEAM: z.string().min(1, "is required"),
-  GITHUB_AI_TEAM: z.string().min(1).default("ai-team"),
   MAIN_ADMIN_GITHUB_LOGIN: z.string().min(1, "is required"),
-  SMEE_URL: blankToUndefined,
   GITHUB_APP_ID: blankToUndefined,
   GITHUB_APP_SLUG: blankToUndefined,
   GITHUB_APP_CLIENT_ID: blankToUndefined,
   GITHUB_APP_CLIENT_SECRET: blankToUndefined,
   GITHUB_APP_PRIVATE_KEY: blankToUndefined,
-  GITHUB_APP_WEBHOOK_SECRET: blankToUndefined,
 });
 
 export type GitHubAppConfig = {
@@ -33,7 +30,6 @@ export type GitHubAppConfig = {
   clientId: string;
   clientSecret: string;
   privateKey: string;
-  webhookSecret: string;
 };
 
 export type Config = {
@@ -41,9 +37,7 @@ export type Config = {
   sessionSecret: string;
   org: string;
   signInTeam: string;
-  aiTeam: string;
   mainAdminLogin: string;
-  smeeUrl: string | undefined;
   /** Null until the GitHub App is registered through the setup page. */
   githubApp: GitHubAppConfig | null;
 };
@@ -75,12 +69,11 @@ export function parseConfig(env: Record<string, string | undefined>): Config {
     e.GITHUB_APP_CLIENT_ID,
     e.GITHUB_APP_CLIENT_SECRET,
     e.GITHUB_APP_PRIVATE_KEY,
-    e.GITHUB_APP_WEBHOOK_SECRET,
   ];
   const appSet = appParts.filter(Boolean).length;
   if (appSet > 0 && appSet < appParts.length) {
     throw new ConfigError([
-      "GITHUB_APP_* values are only partly filled in. Paste all six lines from the setup page, or leave all of them blank.",
+      "GITHUB_APP_* values are only partly filled in. Paste all five lines from the setup page, or leave all of them blank.",
     ]);
   }
 
@@ -89,9 +82,7 @@ export function parseConfig(env: Record<string, string | undefined>): Config {
     sessionSecret: e.SESSION_SECRET,
     org: e.GITHUB_ORG,
     signInTeam: e.GITHUB_SIGNIN_TEAM,
-    aiTeam: e.GITHUB_AI_TEAM,
     mainAdminLogin: e.MAIN_ADMIN_GITHUB_LOGIN,
-    smeeUrl: e.SMEE_URL,
     githubApp:
       appSet === 0
         ? null
@@ -101,7 +92,6 @@ export function parseConfig(env: Record<string, string | undefined>): Config {
             clientId: e.GITHUB_APP_CLIENT_ID!,
             clientSecret: e.GITHUB_APP_CLIENT_SECRET!,
             privateKey: decodePrivateKey(e.GITHUB_APP_PRIVATE_KEY!),
-            webhookSecret: e.GITHUB_APP_WEBHOOK_SECRET!,
           },
   };
 }

@@ -37,12 +37,9 @@ export const getCurrentUser = cache(async (): Promise<User | null> => {
   return user;
 });
 
-export async function requireUser(
-  opts: { allowNoProfile?: boolean } = {},
-): Promise<User> {
+export async function requireUser(): Promise<User> {
   const user = await getCurrentUser();
   if (!user) redirect("/");
-  if (!opts.allowNoProfile && !user.profile) redirect("/welcome");
   return user;
 }
 
