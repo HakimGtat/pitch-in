@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { isHandoffId, parseHandoff, parseResult } from "@/lib/handoff";
+import { isHandoffId, parseHandoff, parseResult, runPrompt } from "@/lib/handoff";
 
 const example = readFileSync("templates/workspace/handoffs/000-example/HANDOFF.md", "utf8");
 
@@ -40,7 +40,7 @@ describe("parseHandoff", () => {
       title: "Compare three free map tile providers for the store locator",
       kind: "research",
       estimate: "Light",
-      model: "Sonnet",
+      model: "sonnet",
       after: [],
       repos: [],
     });
@@ -53,7 +53,7 @@ describe("parseHandoff", () => {
     const result = parseHandoff("001-about", minimal);
     expect(result.ok).toBe(true);
     if (!result.ok) return;
-    expect(result.handoff).toMatchObject({ model: null, after: [], repos: [], doneWhen: ["The page loads"] });
+    expect(result.handoff).toMatchObject({ model: "sonnet", after: [], repos: [], doneWhen: ["The page loads"] });
     expect(result.handoff.sections.groundRules).toBeNull();
   });
 
@@ -96,6 +96,13 @@ describe("parseHandoff", () => {
     ]);
   });
 
+  it("reads the model, and refuses one there's no skill for", () => {
+    const haiku = parseHandoff("001-about", minimal.replace("Estimate: Medium", "Estimate: Medium\nModel: Haiku"));
+    expect(haiku.ok && haiku.handoff.model).toBe("haiku");
+    const fable = parseHandoff("001-about", minimal.replace("Estimate: Medium", "Estimate: Medium\nModel: fable"));
+    expect(!fable.ok && fable.problems).toEqual(['Model must be haiku, sonnet or opus (found "fable").']);
+  });
+
   it("refuses a hand-off that waits on itself", () => {
     const text = minimal.replace("Estimate: Medium", "Estimate: Medium\nAfter: 001-about");
     expect(parseHandoff("001-about", text).ok).toBe(false);
@@ -106,6 +113,7 @@ describe("parseResult", () => {
   const result = `# Result: Write the about page
 Hand-off: 001-about
 Status: partial
+Model: sonnet
 Run time: 34 min
 
 ## What I did
@@ -121,6 +129,7 @@ Built it.
       ok: true,
       result: {
         handoffId: "001-about",
+        model: "sonnet",
         status: "partial",
         runMinutes: 34,
         checks: [
@@ -134,5 +143,13 @@ Built it.
   it("allows a missing run time but not a missing status", () => {
     const parsed = parseResult(result.replace("Run time: 34 min\n", "").replace("Status: partial\n", ""));
     expect(parsed).toEqual({ ok: false, problems: ["Status must be done, partial or blocked."] });
+  });
+});
+
+describe("runPrompt", () => {
+  it("starts with the skill that pins the hand-off's model", () => {
+    expect(runPrompt({ id: "004-store-page", model: "sonnet" })).toBe("/handoff 004-store-page");
+    expect(runPrompt({ id: "004-store-page", model: "haiku" })).toBe("/handoff-haiku 004-store-page");
+    expect(runPrompt({ id: "004-store-page", model: "opus" })).toBe("/handoff-opus 004-store-page");
   });
 });

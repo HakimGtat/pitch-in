@@ -5,10 +5,18 @@
 export const KINDS = ["research", "code", "website", "backend", "map", "document"] as const;
 export const ESTIMATES = ["Light", "Medium", "Heavy"] as const;
 export const RESULT_STATUSES = ["done", "partial", "blocked"] as const;
+/**
+ * The model a run uses. Each has a skill in the workspace template that pins it
+ * for the run's first turn. Sonnet is the default: in the cost test it passed
+ * the same hidden tests as Opus at about half the cost.
+ */
+export const MODELS = ["haiku", "sonnet", "opus"] as const;
+export const DEFAULT_MODEL: Model = "sonnet";
 
 export type Kind = (typeof KINDS)[number];
 export type Estimate = (typeof ESTIMATES)[number];
 export type ResultStatus = (typeof RESULT_STATUSES)[number];
+export type Model = (typeof MODELS)[number];
 
 export type Handoff = {
   /** The folder name under handoffs/. */
@@ -16,8 +24,8 @@ export type Handoff = {
   title: string;
   kind: Kind;
   estimate: Estimate;
-  /** The coordinator's suggestion, shown on the board. Null when not given. */
-  model: string | null;
+  /** Which model the run uses. Sonnet when the header doesn't say. */
+  model: Model;
   /** Hand-offs whose results must be back first. */
   after: string[];
   /** Extra owner/repo slugs the run opens next to the workspace repo. */
@@ -128,7 +136,8 @@ export function parseHandoff(id: string, markdown: string): Parsed<Handoff, "han
   if (repos.some((r) => !REPO.test(r))) {
     problems.push(`Repos must list owner/repo slugs, or "nothing" (found "${header.get("repos")}").`);
   }
-  const model = header.get("model") || null;
+  const model = header.get("model") ? pick(MODELS, header.get("model")) : DEFAULT_MODEL;
+  if (!model) problems.push(`Model must be haiku, sonnet or opus (found "${header.get("model")}").`);
 
   const sections = readSections(lines);
   const required = [
@@ -145,7 +154,7 @@ export function parseHandoff(id: string, markdown: string): Parsed<Handoff, "han
     problems.push('Done when needs at least one "- [ ]" check.');
   }
 
-  if (problems.length > 0 || !titleMatch || !kind || !estimate) return { ok: false, problems };
+  if (problems.length > 0 || !titleMatch || !kind || !estimate || !model) return { ok: false, problems };
 
   return {
     ok: true,
@@ -171,6 +180,8 @@ export function parseHandoff(id: string, markdown: string): Parsed<Handoff, "han
 
 export type Result = {
   handoffId: string | null;
+  /** The model the run reports it used, as written. Null when not given. */
+  model: string | null;
   status: ResultStatus;
   /** Null when the run didn't report it. */
   runMinutes: number | null;
@@ -188,9 +199,19 @@ export function parseResult(markdown: string): Parsed<Result, "result"> {
     ok: true,
     result: {
       handoffId,
+      model: header.get("model") || null,
       status,
       runMinutes: minutes ? Number(minutes[1]) : null,
       checks: readChecks(readSections(lines).get("done when") ?? ""),
     },
   };
+}
+
+/**
+ * The prompt Run in Claude fills in. The skill must come first: a skill's model
+ * only applies when the turn starts with its /name.
+ */
+export function runPrompt(handoff: Pick<Handoff, "id" | "model">): string {
+  const skill = handoff.model === DEFAULT_MODEL ? "handoff" : `handoff-${handoff.model}`;
+  return `/${skill} ${handoff.id}`;
 }

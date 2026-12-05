@@ -6,7 +6,7 @@ The coordinator is the brain, coworkers' Claudes are the hands, and the board is
 
 This plan replaces the earlier Pitch In build (task forms, a brief checker, seven PR checks, adoption locks, milestones, review packets). That version is tagged `pitch-in-v1` in git. It lost the goal under its own machinery, so this one stays small on purpose.
 
-Concept doc: https://claude.ai/artifact/QDZaGyavBmnQaPw3fGApWS. Build plan doc: https://claude.ai/artifact/T6kHyeNgXmWFi65RRcFp3T.
+Concept doc: https://claude.ai/artifact/QDZaGyavBmnQaPw3fGApWS. Build plan doc: https://claude.ai/artifact/T6kHyeNgXmWFi65RRcFp3T. Cost research: https://claude.ai/artifact/D6hnWv9vdsxZm5NEfQofmb.
 
 ## Hard rules
 
@@ -28,15 +28,15 @@ Concept doc: https://claude.ai/artifact/QDZaGyavBmnQaPw3fGApWS. Build plan doc: 
 | How hand-offs reach the board | The coordinator commits `handoffs/<id>/HANDOFF.md` to the workspace repo. The repo is the board's database |
 | Owner approval | A per-project setting in `COORDINATOR.md`. On: the coordinator shows the owner each hand-off and commits only after a yes. Off: it commits as it plans |
 | Usage estimate | Three bands: Light (under 20 minutes), Medium (20 to 60 minutes), Heavy (one long session) |
-| Run in Claude | Claude Code on the web, workspace repo selected, one-line prompt: "Do the hand-off in `handoffs/<id>/HANDOFF.md`" |
+| Run in Claude | Claude Code on the web (`claude.ai/code?prompt=...&repositories=...`), workspace repo selected, prompt `/handoff <id>` or its haiku or opus variant ([pre-fill docs](https://code.claude.com/docs/en/web-quickstart#pre-fill-sessions)) |
 | Results | A pull request into the workspace repo whose body starts with `Hand-off: <id>` and adds `handoffs/<id>/RESULT.md` next to the deliverable. Code for a product repo also opens a PR there, linked from RESULT.md. Not a fixed branch name: cloud sessions push to a branch they name themselves, and a PR works with any branch. The coordinator merges accepted results, so later hand-offs can point at them |
 | Status | Read from GitHub when the page loads. No webhooks, no worker |
 | Two people on one hand-off | Never. Once someone presses Run in Claude, the hand-off is hidden from everyone else. If no result PR arrives within 24 hours, it goes back on the board |
 | Who can see what | Everything is public inside the company for now |
 | Team | One GitHub team with write access to every workspace repo |
 | Standing run rules | In the workspace repo's `CLAUDE.md`, which every run loads. Each hand-off carries only what is specific to it, so the coordinator never writes the same rules twice |
-| Model | The hand-off suggests one. Sonnet by default; Opus only for hard debugging, architecture or polished writing. Anthropic found an Opus lead with Sonnet workers beat a single Opus agent by 90% on research tasks ([source](https://www.anthropic.com/engineering/multi-agent-research-system)) |
-| Checking results | The coordinator reads RESULT.md, not the diff. Each Done when line carries its own evidence, and the coordinator verifies one. The run does the checking work; the owner's session only confirms it |
+| Model | `Model: haiku | sonnet | opus` in the hand-off header, sonnet by default. Run in Claude's prompt is `/handoff <id>`, `/handoff-haiku <id>` or `/handoff-opus <id>`: three skills in the workspace template, each pinning its model and effort for the run's first turn ([skills docs](https://code.claude.com/docs/en/skills)). The template's `.claude/settings.json` also sets sonnet at medium effort, which single-repo cloud sessions read ([settings docs](https://code.claude.com/docs/en/settings#settings-in-cloud-sessions)). Cloud sessions otherwise start on Opus. In the cost test, Haiku and Sonnet passed the same 17 hidden tests as Opus at about 3% and 47% of its cost. Anthropic also found an Opus lead with Sonnet workers beat a single Opus agent by 90% ([source](https://www.anthropic.com/engineering/multi-agent-research-system)). Never Fable |
+| Checking results | The coordinator reads RESULT.md, not the diff. Done when checks are runnable where possible, and each carries its own evidence. For code, a few hidden acceptance checks in `handoffs/<id>/checks/` (which the run is told not to read) run by script first. The run does the checking work; the owner's session only confirms it |
 
 ## The hand-off
 
@@ -46,7 +46,7 @@ Every hand-off has the same six parts, so any Claude can run it and the coordina
 # <Hand-off title>
 Kind: research | code | website | backend | map | document
 Estimate: Light | Medium | Heavy
-Model: <suggestion, optional>
+Model: haiku | sonnet | opus   (optional, sonnet by default)
 After: <ids of hand-offs that must return first, or nothing>
 Repos: <other owner/repo slugs the run needs, or nothing>
 
@@ -59,7 +59,7 @@ Repos: <other owner/repo slugs the run needs, or nothing>
 
 Context is attached, not referenced: the coworker's Claude never sees the coordinator's chat. Shared material lives in `context/` in the workspace repo, and hand-offs point to it. Done when is a list of yes/no checks; the run copies them into RESULT.md with evidence for each. RESULT.md also says what was done, where it is, what was assumed, what is left, and how long the run took. How to return a result is a standing rule in the workspace `CLAUDE.md`, so it isn't a section of every hand-off.
 
-The templates are in `templates/workspace/`: `CLAUDE.md` (rules for every run), `COORDINATOR.md` (instructions for the owner's coordinator), `context/decisions.md` and an example hand-off. `src/lib/handoff.ts` parses hand-offs and results.
+The templates are in `templates/workspace/`: `CLAUDE.md` (rules for every run), `COORDINATOR.md` (instructions for the owner's coordinator), `.claude/skills/handoff*` (one skill per model), `.claude/settings.json` (sonnet, medium effort), `context/decisions.md` and an example hand-off. RESULT.md also states the model the run used. `src/lib/handoff.ts` parses hand-offs and results.
 
 ## Data model
 
@@ -68,7 +68,7 @@ Hand-offs and results live in GitHub. Postgres holds only:
 - `users`: people who signed in, the main admin, org owners and the block list
 - `audit_log`: role changes, blocks and admin actions
 - From step 3: `workspace_repos` (repo, coordinator)
-- From step 4: `starts` (hand-off, who pressed Run in Claude, when)
+- From step 4: `starts` (hand-off, who pressed Run in Claude, when, and when the result PR's first commit landed, so estimates can be compared with real run times)
 
 ## Build steps
 
@@ -96,13 +96,15 @@ Done when: hand-offs committed to a test workspace repo show on the board with t
 
 One button opens Claude Code on the web with the workspace repo and the one-line prompt. The site records who pressed it and hides the hand-off from everyone else. It comes back after 24 hours without a result PR.
 
-Done when: pressing the button opens a working session, and a second account no longer sees that hand-off.
+Done when: pressing the button opens a working session with `/handoff <id>` filled in, and a second account no longer sees that hand-off.
 
 ### Step 5: End-to-end run
 
 Hakim runs a coordinator on a small real project in `PromptIn-test`. It posts at least three hand-offs (one research, one code, one document). A second account runs them. The board shows each as returned, and the coordinator reads the results and posts a follow-up.
 
-Done when: that whole loop works without anyone editing the database or a hand-off by hand.
+It must also confirm that `/handoff-haiku` really runs on Haiku in a web session opened from the link (check `/status`). The docs say a skill's model can be ignored in auto mode, so this is the riskiest assumption in the plan. If it fails, fall back to telling the coworker which model to pick on the board.
+
+Done when: that whole loop works without anyone editing the database or a hand-off by hand, and the model check is recorded in this plan.
 
 ## Later
 
