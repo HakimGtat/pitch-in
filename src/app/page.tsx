@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { Badge, buttonClass, Card, Notice, PageTitle } from "@/components/ui";
+import { runInClaude } from "@/app/board-actions";
+import { Badge, buttonClass, Card, Notice, PageTitle, secondaryButtonClass } from "@/components/ui";
 import { getCurrentUser } from "@/lib/auth/current-user";
 import type { BoardHandoff, HandoffStatus } from "@/lib/board";
 import { loadBoard } from "@/lib/board-loader";
@@ -22,7 +23,7 @@ const signInErrors: Record<string, (team: string, org: string) => string> = {
   expired: () => "That sign-in link expired. Start again.",
 };
 
-type Search = { error?: string; band?: string };
+type Search = { error?: string; band?: string; refused?: string };
 
 function Landing({ message }: { message?: string }) {
   const config = getConfig();
@@ -75,7 +76,20 @@ const BAND_TIME: Record<Estimate, string> = {
   Heavy: "one long session",
 };
 
-function HandoffRow({ item, repo, branch }: { item: BoardHandoff; repo: string; branch: string }) {
+function HandoffRow({
+  item,
+  repo,
+  branch,
+  workspaceId,
+  viewerId,
+}: {
+  item: BoardHandoff;
+  repo: string;
+  branch: string;
+  workspaceId: number;
+  viewerId: number;
+}) {
+  const mine = item.status === "started" && item.start?.userId === viewerId;
   const h = item.handoff;
   const file = `https://github.com/${repo}/blob/${branch}/handoffs/${h.id}/HANDOFF.md`;
   return (
@@ -96,9 +110,16 @@ function HandoffRow({ item, repo, branch }: { item: BoardHandoff; repo: string; 
             PR #{item.pull.number}
           </a>
         ) : null}
-        <Badge tone={item.status === "open" ? "brand" : item.status === "done" ? "neutral" : "amber"}>
-          {STATUS_LABEL[item.status]}
-        </Badge>
+        {item.status !== "open" ? (
+          <Badge tone={item.status === "done" ? "neutral" : "amber"}>{STATUS_LABEL[item.status]}</Badge>
+        ) : null}
+        {item.status === "open" || mine ? (
+          <form action={runInClaude}>
+            <input type="hidden" name="workspaceId" value={workspaceId} />
+            <input type="hidden" name="handoffId" value={h.id} />
+            <button className={mine ? secondaryButtonClass : buttonClass}>{mine ? "Open in Claude again" : "Run in Claude"}</button>
+          </form>
+        ) : null}
       </div>
     </li>
   );
@@ -120,6 +141,11 @@ export default async function Home({ searchParams }: { searchParams: Promise<Sea
   return (
     <div>
       <PageTitle title="Board" intro="Hand-offs from coworkers' projects. Each one runs in your own Claude session." />
+      {search.refused ? <Notice kind="error">{search.refused}</Notice> : null}
+      <p className="mb-4 text-sm text-stone-600">
+        Run in Claude opens Claude Code with the hand-off&apos;s prompt filled in. Press Enter there and your Claude does
+        the rest, ending with a pull request. Once you start a hand-off, it&apos;s yours for 24 hours and hidden from others.
+      </p>
       <div className="mb-6 flex flex-wrap gap-2 text-sm" role="radiogroup" aria-label="How much do you want to take on?">
         {[null, ...ESTIMATES].map((b) => (
           <Link
@@ -171,7 +197,14 @@ export default async function Home({ searchParams }: { searchParams: Promise<Sea
             ) : null}
             <ul className="mt-2 divide-y divide-stone-100">
               {items.map((item) => (
-                <HandoffRow key={item.handoff.id} item={item} repo={p.repo} branch={p.branch} />
+                <HandoffRow
+                  key={item.handoff.id}
+                  item={item}
+                  repo={p.repo}
+                  branch={p.branch}
+                  workspaceId={p.workspaceId}
+                  viewerId={user.id}
+                />
               ))}
             </ul>
           </Card>

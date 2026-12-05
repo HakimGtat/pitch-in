@@ -13,7 +13,6 @@ import {
 
 // The whole data model. Hand-offs and their results live in each project's
 // workspace repo on GitHub, so the database only knows people and what they did.
-// Step 4 adds who started which hand-off.
 
 const createdAt = () =>
   timestamp("created_at", { withTimezone: true }).notNull().defaultNow();
@@ -74,6 +73,31 @@ export const workspaceRepos = pgTable(
   ],
 );
 
+/**
+ * Someone pressed Run in Claude. While a start is under 24 hours old and no
+ * result PR is in, the board hides the hand-off from everyone else.
+ */
+export const starts = pgTable(
+  "starts",
+  {
+    id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+    workspaceRepoId: integer("workspace_repo_id")
+      .notNull()
+      .references(() => workspaceRepos.id),
+    handoffId: text("handoff_id").notNull(),
+    userId: integer("user_id")
+      .notNull()
+      .references(() => users.id),
+    // The hand-off's estimate and model when it was started, to compare with real run times.
+    estimate: text("estimate").notNull(),
+    model: text("model").notNull(),
+    startedAt: timestamp("started_at", { withTimezone: true }).notNull().defaultNow(),
+    // When the board first saw this run's result PR.
+    resultAt: timestamp("result_at", { withTimezone: true }),
+  },
+  (t) => [index("starts_handoff_idx").on(t.workspaceRepoId, t.handoffId, t.startedAt)],
+);
+
 export const auditLog = pgTable(
   "audit_log",
   {
@@ -91,3 +115,4 @@ export const auditLog = pgTable(
 export type User = typeof users.$inferSelect;
 export type AuditEntry = typeof auditLog.$inferSelect;
 export type WorkspaceRepo = typeof workspaceRepos.$inferSelect;
+export type StartRow = typeof starts.$inferSelect;
