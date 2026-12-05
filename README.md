@@ -8,7 +8,7 @@ The plan is in [plan.md](plan.md). The previous, larger build is tagged `pitch-i
 
 ## Status
 
-Steps 1 to 3 of [plan.md](plan.md) are done: GitHub sign-in, the admin page, the workspace templates in [templates/workspace/](templates/workspace/), and a board that reads each connected workspace repo's hand-offs and result PRs from GitHub. Step 4, the Run in Claude button, is next.
+Steps 1 to 4 of [plan.md](plan.md) are done: GitHub sign-in, the admin page, the workspace templates in [templates/workspace/](templates/workspace/), a board that reads each connected workspace repo's hand-offs and result PRs from GitHub, and Run in Claude, which records who started a hand-off and opens Claude Code with its prompt filled in. Step 5, an end-to-end run on a real repo, is next.
 
 ## Running it
 
@@ -67,6 +67,7 @@ Needs Node 24.
 | GitHub App manifest flow | `src/lib/github/manifest.ts`, `src/app/setup/` |
 | Hand-off and result parser (pure) | `src/lib/handoff.ts` |
 | Board status and who sees what (pure) | `src/lib/board.ts` |
+| Run in Claude: starts, the link, result times | `src/lib/starts.ts`, `src/app/board-actions.ts` |
 | Workspace repos: connect, remove, load the board | `src/lib/workspaces.ts`, `src/lib/board-loader.ts`, GitHub reads in `src/lib/github/app.ts` |
 | Workspace repo templates | `templates/workspace/` |
 | Pages | `src/app/` |

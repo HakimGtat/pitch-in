@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project status
 
-**Pitch In** is being rebuilt as a simple hand-off board. A coordinator Claude (the owner's own Claude Code session) plans a project and, wherever it would spawn a thread or subagent, commits a self-contained hand-off to the project's workspace repo. A coworker presses Run in Claude on the board, their Claude does the work and opens a PR on the workspace repo (body starts `Hand-off: <id>`) with a RESULT.md, and the coordinator reads it back. Steps 1 (strip-down), 2 (workspace templates in `templates/workspace/`, parser in `src/lib/handoff.ts`) and 3 (the board: `src/lib/board.ts`, `src/lib/workspaces.ts`) are done; step 4 (Run in Claude) is next.
+**Pitch In** is being rebuilt as a simple hand-off board. A coordinator Claude (the owner's own Claude Code session) plans a project and, wherever it would spawn a thread or subagent, commits a self-contained hand-off to the project's workspace repo. A coworker presses Run in Claude on the board, their Claude does the work and opens a PR on the workspace repo (body starts `Hand-off: <id>`) with a RESULT.md, and the coordinator reads it back. Steps 1 (strip-down), 2 (workspace templates in `templates/workspace/`, parser in `src/lib/handoff.ts`) 3 (the board: `src/lib/board.ts`, `src/lib/workspaces.ts`) and 4 (Run in Claude: `src/lib/starts.ts`) are done; step 5 (the end-to-end run on `PromptIn-test`) is next.
 
 - `plan.md` is the source of truth: rules, decisions, the hand-off format, data model and build steps.
 - The previous build (checks, locks, milestones, review packets) is tagged `pitch-in-v1`. Use it only as reference; never bring its machinery back.

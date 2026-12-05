@@ -100,6 +100,8 @@ One button opens Claude Code on the web with the workspace repo and the one-line
 
 Done when: pressing the button opens a working session with `/handoff <id>` filled in, and a second account no longer sees that hand-off.
 
+Built 2026-12-05 (`src/lib/starts.ts`). Pressing Run in Claude checks fresh on GitHub that the person has write access to the workspace repo (their Claude must push the result), re-reads the hand-off's status, records the start with the hand-off's estimate and model, and redirects to `claude.ai/code?prompt=/handoff-<model> <id>&repositories=<workspace>,<Repos>`. Starts on one workspace are serialized with a row lock, so two clicks can't both win. The starter can open the link again without a second start. The board notes when each started run's result PR first appears (`starts.result_at`). Checked locally with a faked GitHub and three accounts: the first account was sent to the right link, and the second no longer saw the hand-off.
+
 ### Step 5: End-to-end run
 
 Hakim runs a coordinator on a small real project in `PromptIn-test`. It posts at least three hand-offs (one research, one code, one document). A second account runs them. The board shows each as returned, and the coordinator reads the results and posts a follow-up.
