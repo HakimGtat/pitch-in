@@ -1,7 +1,7 @@
 # Compare three free map tile providers for the store locator
 Kind: research
 Estimate: Light
-Model: Sonnet
+Model: sonnet
 After: nothing
 Repos: nothing
 
