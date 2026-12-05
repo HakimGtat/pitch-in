@@ -30,11 +30,12 @@ export function buildManifest(opts: { appUrl: string; org: string }): GitHubAppM
     public: false,
     request_oauth_on_install: false,
     // Sign-in checks team membership; the board reads hand-offs and result
-    // branches from workspace repos. No webhooks: status is read on page load.
+    // PRs from workspace repos. No webhooks: status is read on page load.
     default_permissions: {
       contents: "read",
       metadata: "read",
       members: "read",
+      pull_requests: "read",
     },
   };
 }

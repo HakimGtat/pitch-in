@@ -92,6 +92,8 @@ The admin connects a workspace repo and names its coordinator. The board reads `
 
 Done when: hand-offs committed to a test workspace repo show on the board with the right status.
 
+Built 2026-12-05. Status rules are in `src/lib/board.ts`: a merged result PR means done, an open one means returned, a start in the last 24 hours means started, an After hand-off that isn't merged means waiting, and anything else is open. A result PR closed without merging reopens the hand-off. Ids starting `000-` are examples and are skipped. Hand-offs that don't parse show their problems to the coordinator and admins only. The GitHub App now also needs `pull_requests: read` to list result PRs. Checked locally against a faked GitHub; the check against a real repo happens in step 5.
+
 ### Step 4: Run in Claude
 
 One button opens Claude Code on the web with the workspace repo and the one-line prompt. The site records who pressed it and hides the hand-off from everyone else. It comes back after 24 hours without a result PR.

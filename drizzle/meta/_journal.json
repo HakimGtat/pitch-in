@@ -8,6 +8,13 @@
       "when": 1796446869294,
       "tag": "0000_init",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796448897966,
+      "tag": "0001_workspace_repos",
+      "breakpoints": true
     }
   ]
 }

@@ -8,7 +8,7 @@ The plan is in [plan.md](plan.md). The previous, larger build is tagged `pitch-i
 
 ## Status
 
-Steps 1 and 2 of [plan.md](plan.md) are done: GitHub sign-in, the admin page, an empty board, and the workspace templates in [templates/workspace/](templates/workspace/) that a project's coordinator and its hand-off runs follow. Step 3, the board, is next.
+Steps 1 to 3 of [plan.md](plan.md) are done: GitHub sign-in, the admin page, the workspace templates in [templates/workspace/](templates/workspace/), and a board that reads each connected workspace repo's hand-offs and result PRs from GitHub. Step 4, the Run in Claude button, is next.
 
 ## Running it
 
@@ -33,6 +33,10 @@ You need Docker (Docker Desktop on Windows or Mac, Docker Engine on Linux).
 3. Open http://localhost:3000/setup and follow the steps. You need to be an owner of the GitHub org. The setup page registers the Pitch In GitHub App on the org, then shows five `GITHUB_APP_` lines to paste into `.env`. Run `docker compose up -d` again so the containers pick them up, then install the App on the org.
 
 4. Sign in. Members of the sign-in team get in; everyone else is turned away. The first time `MAIN_ADMIN_GITHUB_LOGIN` signs in, they become the main admin.
+
+5. Make a workspace repo for a project from [templates/workspace/](templates/workspace/), and connect it under **Admin > Workspace repos** with its coordinator's GitHub login. The coordinator signs in once first and needs write access to the repo.
+
+   An App registered before the board existed lacks one permission: on GitHub, open the App's settings and add **Pull requests: Read**, then accept the change on the org's installation.
 
 Logs: `docker compose logs -f web`.
 
@@ -62,6 +66,8 @@ Needs Node 24.
 | Admin actions: block, unblock, hand over | `src/lib/admin.ts`, `src/app/actions.ts` |
 | GitHub App manifest flow | `src/lib/github/manifest.ts`, `src/app/setup/` |
 | Hand-off and result parser (pure) | `src/lib/handoff.ts` |
+| Board status and who sees what (pure) | `src/lib/board.ts` |
+| Workspace repos: connect, remove, load the board | `src/lib/workspaces.ts`, `src/lib/board-loader.ts`, GitHub reads in `src/lib/github/app.ts` |
 | Workspace repo templates | `templates/workspace/` |
 | Pages | `src/app/` |
 
