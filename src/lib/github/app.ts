@@ -63,12 +63,26 @@ const splitName = (fullName: string) => {
 /** Result PRs are read from the newest 200; older ones are long merged or closed. */
 const RESULT_PULL_PAGES = 2;
 
-/** The real GitHub side of the board, using the App's installation on the org. */
+/**
+ * The real GitHub side of the board, using the App's installation on the org,
+ * or DEV_GITHUB_TOKEN outside production.
+ */
 export function createWorkspaceGitHub(config: Config): WorkspaceGitHub {
+  if (config.devGitHubToken) {
+    const kit = new Octokit({ auth: config.devGitHubToken });
+    return workspaceGitHubFrom(async () => kit);
+  }
   const cfg = config.githubApp;
   if (!cfg) throw new Error("The GitHub App isn't set up yet.");
-  const octokit = () => orgOctokit(cfg, config.org);
+  return workspaceGitHubFrom(() => orgOctokit(cfg, config.org));
+}
 
+/** Can the board read workspace repos with this config? */
+export const canReadWorkspaces = (config: Config) => Boolean(config.githubApp || config.devGitHubToken);
+
+type Kit = { request: Octokit["request"] };
+
+function workspaceGitHubFrom(octokit: () => Promise<Kit>): WorkspaceGitHub {
   return {
     async getRepo(fullName) {
       const kit = await octokit();

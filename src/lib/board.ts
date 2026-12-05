@@ -105,3 +105,24 @@ export function buildProject(input: {
   handoffs.sort((a, b) => a.handoff.id.localeCompare(b.handoff.id));
   return { repo: input.repo, handoffs, problems: privileged ? problems : [] };
 }
+
+const ORDER: Record<HandoffStatus, number> = { started: 0, open: 1, waiting: 2, returned: 3, done: 4 };
+
+/**
+ * The board's reading order: the viewer's own started hand-offs first, then
+ * work that can be taken on now, then work that's waiting or already back.
+ * Done hand-offs are split off so the page can fold them away.
+ */
+export function arrangeForViewer(
+  handoffs: BoardHandoff[],
+  viewerId: number,
+): { active: BoardHandoff[]; done: BoardHandoff[] } {
+  const rank = (h: BoardHandoff) =>
+    h.status === "started" ? (h.start?.userId === viewerId ? 0 : 2.5) : ORDER[h.status];
+  const active = handoffs
+    .filter((h) => h.status !== "done")
+    .map((h, i) => ({ h, i }))
+    .sort((a, b) => rank(a.h) - rank(b.h) || a.i - b.i)
+    .map(({ h }) => h);
+  return { active, done: handoffs.filter((h) => h.status === "done") };
+}

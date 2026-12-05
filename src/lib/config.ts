@@ -22,6 +22,8 @@ const configSchema = z.object({
   GITHUB_APP_CLIENT_ID: blankToUndefined,
   GITHUB_APP_CLIENT_SECRET: blankToUndefined,
   GITHUB_APP_PRIVATE_KEY: blankToUndefined,
+  DEV_GITHUB_TOKEN: blankToUndefined,
+  NODE_ENV: z.string().optional(),
 });
 
 export type GitHubAppConfig = {
@@ -40,6 +42,12 @@ export type Config = {
   mainAdminLogin: string;
   /** Null until the GitHub App is registered through the setup page. */
   githubApp: GitHubAppConfig | null;
+  /**
+   * Local development and end-to-end checks only: the board reads workspace
+   * repos with this token instead of the App's installation. Ignored when
+   * NODE_ENV is production.
+   */
+  devGitHubToken: string | null;
 };
 
 export class ConfigError extends Error {
@@ -93,6 +101,7 @@ export function parseConfig(env: Record<string, string | undefined>): Config {
             clientSecret: e.GITHUB_APP_CLIENT_SECRET!,
             privateKey: decodePrivateKey(e.GITHUB_APP_PRIVATE_KEY!),
           },
+    devGitHubToken: e.NODE_ENV === "production" ? null : (e.DEV_GITHUB_TOKEN ?? null),
   };
 }
 

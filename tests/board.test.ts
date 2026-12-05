@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildProject, readResultPull, START_HOURS, type ResultPull, type Start } from "@/lib/board";
+import { arrangeForViewer, buildProject, readResultPull, START_HOURS, type ResultPull, type Start } from "@/lib/board";
 
 const now = new Date("2026-12-05T12:00:00Z");
 const hoursAgo = (h: number) => new Date(now.getTime() - h * 3600_000);
@@ -102,5 +102,23 @@ describe("who sees what", () => {
   it("orders hand-offs by id", () => {
     const files = [handoff("010-z"), handoff("002-b"), handoff("001-a")];
     expect(project(files).handoffs.map((h) => h.handoff.id)).toEqual(["001-a", "002-b", "010-z"]);
+  });
+});
+
+describe("board order", () => {
+  it("puts my started work first, then open, waiting and returned, and folds done away", () => {
+    const files = [
+      handoff("001-done"),
+      handoff("002-returned"),
+      handoff("003-open"),
+      handoff("004-waiting", "After: 002-returned"),
+      handoff("005-mine"),
+      handoff("006-open"),
+    ];
+    const pulls = [pull("001-done", { state: "closed", merged: true }), pull("002-returned")];
+    const { handoffs } = project(files, pulls, [start("005-mine", coworker.id, 1)]);
+    const { active, done } = arrangeForViewer(handoffs, coworker.id);
+    expect(active.map((h) => h.handoff.id)).toEqual(["005-mine", "003-open", "006-open", "004-waiting", "002-returned"]);
+    expect(done.map((h) => h.handoff.id)).toEqual(["001-done"]);
   });
 });
