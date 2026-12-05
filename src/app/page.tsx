@@ -2,12 +2,12 @@ import Link from "next/link";
 import { runInClaude } from "@/app/board-actions";
 import { Badge, buttonClass, Card, Notice, PageTitle, secondaryButtonClass } from "@/components/ui";
 import { getCurrentUser } from "@/lib/auth/current-user";
-import type { BoardHandoff, HandoffStatus } from "@/lib/board";
+import { arrangeForViewer, type BoardHandoff, type HandoffStatus } from "@/lib/board";
 import { loadBoard } from "@/lib/board-loader";
 import { getConfig } from "@/lib/config";
 import { getDb } from "@/lib/db/client";
-import { createWorkspaceGitHub } from "@/lib/github/app";
-import { ESTIMATES, type Estimate } from "@/lib/handoff";
+import { canReadWorkspaces, createWorkspaceGitHub } from "@/lib/github/app";
+import { ESTIMATES, type Estimate, type Model } from "@/lib/handoff";
 import { isAdmin } from "@/lib/permissions";
 
 const signInErrors: Record<string, (team: string, org: string) => string> = {
@@ -76,6 +76,13 @@ const BAND_TIME: Record<Estimate, string> = {
   Heavy: "one long session",
 };
 
+// Which model the hand-off runs on, and what that means for the person running it.
+const MODEL_LABEL: Record<Model, string> = {
+  haiku: "Haiku, light on usage",
+  sonnet: "Sonnet",
+  opus: "Opus, heavy on usage",
+};
+
 function HandoffRow({
   item,
   repo,
@@ -99,7 +106,7 @@ function HandoffRow({
           {h.title}
         </a>
         <p className="mt-0.5 text-sm text-stone-500">
-          <span className="font-mono text-xs">{h.id}</span> · {h.kind} · {h.estimate} ({BAND_TIME[h.estimate]}) · {h.model}
+          <span className="font-mono text-xs">{h.id}</span> · {h.kind} · {h.estimate} ({BAND_TIME[h.estimate]}) · {MODEL_LABEL[h.model]}
           {item.status === "waiting" ? <> · after {h.after.join(", ")}</> : null}
           {item.start ? <> · started by @{item.start.handle}</> : null}
         </p>
@@ -134,7 +141,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<Sea
   }
 
   const band = ESTIMATES.find((b) => b.toLowerCase() === search.band?.toLowerCase()) ?? null;
-  const projects = config.githubApp
+  const projects = canReadWorkspaces(config)
     ? await loadBoard(getDb(), createWorkspaceGitHub(config), { id: user.id, isAdmin: isAdmin(user) }, new Date())
     : [];
 
@@ -169,6 +176,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<Sea
 
       {projects.map((p) => {
         const items = p.ok ? p.handoffs.filter((h) => !band || h.handoff.estimate === band) : [];
+        const { active, done } = arrangeForViewer(items, user.id);
         return (
           <Card key={p.repo} className="mb-6">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -196,7 +204,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<Sea
               <p className="mt-3 text-sm text-stone-500">{band ? `No ${band} hand-offs here.` : "No hand-offs yet."}</p>
             ) : null}
             <ul className="mt-2 divide-y divide-stone-100">
-              {items.map((item) => (
+              {active.map((item) => (
                 <HandoffRow
                   key={item.handoff.id}
                   item={item}
@@ -207,6 +215,23 @@ export default async function Home({ searchParams }: { searchParams: Promise<Sea
                 />
               ))}
             </ul>
+            {done.length ? (
+              <details className="mt-2 border-t border-stone-100 pt-3">
+                <summary className="cursor-pointer text-sm text-stone-500">{done.length} done</summary>
+                <ul className="mt-1 divide-y divide-stone-100">
+                  {done.map((item) => (
+                    <HandoffRow
+                      key={item.handoff.id}
+                      item={item}
+                      repo={p.repo}
+                      branch={p.branch}
+                      workspaceId={p.workspaceId}
+                      viewerId={user.id}
+                    />
+                  ))}
+                </ul>
+              </details>
+            ) : null}
           </Card>
         );
       })}

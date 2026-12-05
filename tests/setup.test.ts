@@ -120,6 +120,12 @@ describe("config", () => {
     }
   });
 
+  it("uses DEV_GITHUB_TOKEN only outside production", () => {
+    expect(parseConfig({ ...baseEnv, DEV_GITHUB_TOKEN: "t0ken" }).devGitHubToken).toBe("t0ken");
+    expect(parseConfig({ ...baseEnv, DEV_GITHUB_TOKEN: "t0ken", NODE_ENV: "production" }).devGitHubToken).toBeNull();
+    expect(parseConfig(baseEnv).devGitHubToken).toBeNull();
+  });
+
   it("refuses half-filled GitHub App settings", () => {
     expect(() => parseConfig({ ...baseEnv, GITHUB_APP_ID: "1" })).toThrow(ConfigError);
   });

@@ -110,6 +110,12 @@ It must also confirm that `/handoff-haiku` really runs on Haiku in a web session
 
 Done when: that whole loop works without anyone editing the database or a hand-off by hand, and the model check is recorded in this plan.
 
+Prototype run, 2026-12-05, on `PromptIn-test/pitch-in-sample-site` (an invented bakery site). The coordinator posted four hand-offs: 001 research (Sonnet), 002 menu page (Haiku, with hidden checks), 003 printable price list (Haiku), and 004 order form (Sonnet, After 001). Coworker runs were simulated: separate Claude runs on the model each hand-off names, each given only the repo and the skill text. All four opened result PRs in one to two minutes, with RESULT.md in the right shape. The coordinator checked them by the rules in COORDINATOR.md. The hidden checks passed 6 of 6 on the Haiku menu page. The price list printed on one Letter page, the pages had no sideways scroll at 375px, and the research facts were spot-checked on the provider's own page. All four were merged. Sonnet caught a duplicate id that the 001 snippet would have caused, and noted the decision. The coordinator then posted follow-ups 005 and 006.
+
+The board ran locally (`next dev`, with `DEV_GITHUB_TOKEN` standing in for the App) against the real repo. It showed 001 to 003 done, 004 returned, 005 waiting and then open. Run in Claude sent a writer to `claude.ai/code?prompt=/handoff 006-accessibility-pass&repositories=PromptIn-test/pitch-in-sample-site`, and 006 then disappeared for the other account. An account without write access was refused with a clear message.
+
+Still open: one run from a real second account in a real web session, and the `/status` check that `/handoff-haiku` runs on Haiku there. The simulated runs set the model directly, so they don't prove that.
+
 ## Later
 
 - A board connector, so the coordinator can post and read through tools instead of git
