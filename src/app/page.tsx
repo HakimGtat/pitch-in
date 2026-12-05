@@ -1,7 +1,13 @@
 import Link from "next/link";
-import { buttonClass, Card, Notice, PageTitle } from "@/components/ui";
+import { Badge, buttonClass, Card, Notice, PageTitle } from "@/components/ui";
 import { getCurrentUser } from "@/lib/auth/current-user";
+import type { BoardHandoff, HandoffStatus } from "@/lib/board";
+import { loadBoard } from "@/lib/board-loader";
 import { getConfig } from "@/lib/config";
+import { getDb } from "@/lib/db/client";
+import { createWorkspaceGitHub } from "@/lib/github/app";
+import { ESTIMATES, type Estimate } from "@/lib/handoff";
+import { isAdmin } from "@/lib/permissions";
 
 const signInErrors: Record<string, (team: string, org: string) => string> = {
   not_in_team: (team, org) =>
@@ -16,7 +22,7 @@ const signInErrors: Record<string, (team: string, org: string) => string> = {
   expired: () => "That sign-in link expired. Start again.",
 };
 
-type Search = { error?: string };
+type Search = { error?: string; band?: string };
 
 function Landing({ message }: { message?: string }) {
   const config = getConfig();
@@ -55,21 +61,122 @@ function Landing({ message }: { message?: string }) {
   );
 }
 
+const STATUS_LABEL: Record<HandoffStatus, string> = {
+  open: "Open",
+  waiting: "Waiting",
+  started: "Started",
+  returned: "Result in",
+  done: "Done",
+};
+
+const BAND_TIME: Record<Estimate, string> = {
+  Light: "under 20 min",
+  Medium: "20 to 60 min",
+  Heavy: "one long session",
+};
+
+function HandoffRow({ item, repo, branch }: { item: BoardHandoff; repo: string; branch: string }) {
+  const h = item.handoff;
+  const file = `https://github.com/${repo}/blob/${branch}/handoffs/${h.id}/HANDOFF.md`;
+  return (
+    <li className="flex flex-wrap items-center justify-between gap-3 py-3">
+      <div className="min-w-0">
+        <a href={file} className="font-medium hover:underline">
+          {h.title}
+        </a>
+        <p className="mt-0.5 text-sm text-stone-500">
+          <span className="font-mono text-xs">{h.id}</span> · {h.kind} · {h.estimate} ({BAND_TIME[h.estimate]}) · {h.model}
+          {item.status === "waiting" ? <> · after {h.after.join(", ")}</> : null}
+          {item.start ? <> · started by @{item.start.handle}</> : null}
+        </p>
+      </div>
+      <div className="flex items-center gap-2">
+        {item.pull ? (
+          <a href={item.pull.url} className="text-sm underline">
+            PR #{item.pull.number}
+          </a>
+        ) : null}
+        <Badge tone={item.status === "open" ? "brand" : item.status === "done" ? "neutral" : "amber"}>
+          {STATUS_LABEL[item.status]}
+        </Badge>
+      </div>
+    </li>
+  );
+}
+
 export default async function Home({ searchParams }: { searchParams: Promise<Search> }) {
   const user = await getCurrentUser();
   const search = await searchParams;
+  const config = getConfig();
   if (!user) {
-    const config = getConfig();
     return <Landing message={search.error ? signInErrors[search.error]?.(config.signInTeam, config.org) : undefined} />;
   }
+
+  const band = ESTIMATES.find((b) => b.toLowerCase() === search.band?.toLowerCase()) ?? null;
+  const projects = config.githubApp
+    ? await loadBoard(getDb(), createWorkspaceGitHub(config), { id: user.id, isAdmin: isAdmin(user) }, new Date())
+    : [];
 
   return (
     <div>
       <PageTitle title="Board" intro="Hand-offs from coworkers' projects. Each one runs in your own Claude session." />
-      <Card className="py-14 text-center">
-        <p className="text-lg font-semibold">No hand-offs yet.</p>
-        <p className="mt-2 text-stone-600">When a coordinator posts hand-offs to a workspace repo, they show up here.</p>
-      </Card>
+      <div className="mb-6 flex flex-wrap gap-2 text-sm" role="radiogroup" aria-label="How much do you want to take on?">
+        {[null, ...ESTIMATES].map((b) => (
+          <Link
+            key={b ?? "all"}
+            href={b ? `/?band=${b.toLowerCase()}` : "/"}
+            role="radio"
+            aria-checked={b === band}
+            className={`rounded-full border px-3 py-1 ${b === band ? "border-brand-600 bg-brand-50 font-semibold" : "border-stone-300 bg-white"}`}
+          >
+            {b ? `${b} (${BAND_TIME[b]})` : "Everything"}
+          </Link>
+        ))}
+      </div>
+
+      {projects.length === 0 ? (
+        <Card className="py-14 text-center">
+          <p className="text-lg font-semibold">No projects yet.</p>
+          <p className="mt-2 text-stone-600">When an admin connects a workspace repo, its hand-offs show up here.</p>
+        </Card>
+      ) : null}
+
+      {projects.map((p) => {
+        const items = p.ok ? p.handoffs.filter((h) => !band || h.handoff.estimate === band) : [];
+        return (
+          <Card key={p.repo} className="mb-6">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <h2 className="text-lg font-semibold">
+                <a href={`https://github.com/${p.repo}`} className="hover:underline">
+                  {p.repo}
+                </a>
+              </h2>
+              <span className="text-sm text-stone-500">coordinated by @{p.coordinatorHandle}</span>
+            </div>
+            {!p.ok ? <p className="mt-2 text-sm text-red-700">{p.error}</p> : null}
+            {p.ok && p.problems.length ? (
+              <div className="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+                <p className="font-semibold">Only the coordinator and admins see this: some hand-offs can&apos;t be read.</p>
+                <ul className="mt-1 list-disc pl-5">
+                  {p.problems.map((x) => (
+                    <li key={x.id}>
+                      <span className="font-mono text-xs">{x.id}</span>: {x.problems.join(" ")}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
+            {p.ok && items.length === 0 ? (
+              <p className="mt-3 text-sm text-stone-500">{band ? `No ${band} hand-offs here.` : "No hand-offs yet."}</p>
+            ) : null}
+            <ul className="mt-2 divide-y divide-stone-100">
+              {items.map((item) => (
+                <HandoffRow key={item.handoff.id} item={item} repo={p.repo} branch={p.branch} />
+              ))}
+            </ul>
+          </Card>
+        );
+      })}
     </div>
   );
 }

@@ -13,7 +13,7 @@ import {
 
 // The whole data model. Hand-offs and their results live in each project's
 // workspace repo on GitHub, so the database only knows people and what they did.
-// Later steps add workspace repos and who started which hand-off.
+// Step 4 adds who started which hand-off.
 
 const createdAt = () =>
   timestamp("created_at", { withTimezone: true }).notNull().defaultNow();
@@ -49,6 +49,31 @@ export const users = pgTable(
   ],
 );
 
+/** A project's workspace repo: where its coordinator commits hand-offs. */
+export const workspaceRepos = pgTable(
+  "workspace_repos",
+  {
+    id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+    githubRepoId: bigint("github_repo_id", { mode: "number" }).notNull(),
+    // owner/repo, refreshed from GitHub when the board reads it.
+    fullName: text("full_name").notNull(),
+    defaultBranch: text("default_branch").notNull(),
+    coordinatorId: integer("coordinator_id")
+      .notNull()
+      .references(() => users.id),
+    connectedById: integer("connected_by_id").references(() => users.id),
+    removedAt: timestamp("removed_at", { withTimezone: true }),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    // A repo is connected once at a time; removing it frees it to connect again.
+    uniqueIndex("workspace_repos_one_active")
+      .on(t.githubRepoId)
+      .where(sql`${t.removedAt} is null`),
+  ],
+);
+
 export const auditLog = pgTable(
   "audit_log",
   {
@@ -65,3 +90,4 @@ export const auditLog = pgTable(
 
 export type User = typeof users.$inferSelect;
 export type AuditEntry = typeof auditLog.$inferSelect;
+export type WorkspaceRepo = typeof workspaceRepos.$inferSelect;

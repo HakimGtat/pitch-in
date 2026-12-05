@@ -40,7 +40,7 @@ In a test with the same hand-off, Haiku and Sonnet passed the same 17 hidden tes
 
 ## 3. Write the hand-off
 
-Copy `handoffs/000-example/HANDOFF.md` to `handoffs/<id>/HANDOFF.md`. The `<id>` is the next free three-digit number and a short slug, such as `004-store-page`. Then fill it in:
+Copy `handoffs/000-example/HANDOFF.md` to `handoffs/<id>/HANDOFF.md`. The `<id>` is the next free three-digit number from `001` and a short slug, such as `004-store-page`. The board skips ids starting `000-`, so keep the example. To withdraw a hand-off nobody has run, delete its folder. Then fill it in:
 
 - **Header.** `Kind:` is one of research, code, website, backend, map, document. `Estimate:` is Light, Medium or Heavy. `Model:` is haiku, sonnet or opus (sonnet if left out). `After:` lists the ids that must come back first, or `nothing`. `Repos:` lists other `owner/repo` slugs the run needs open, or `nothing`. Keep `Repos:` to `nothing` when you can: a session with several repos doesn't read this repo's `.claude/settings.json`, so the model and effort settings may not hold.
 - **Goal.** The outcome and why it matters, in one or two sentences.

@@ -1,10 +1,12 @@
-import { adminBlock, adminHandOver, adminUnblock } from "@/app/actions";
+import { adminBlock, adminConnectWorkspace, adminHandOver, adminRemoveWorkspace, adminUnblock } from "@/app/actions";
 import { LocalTime } from "@/components/local-time";
 import {
   Badge,
   buttonClass,
   Card,
+  Code,
   dangerButtonClass,
+  inputClass,
   Notice,
   secondaryButtonClass,
   StatusDot,
@@ -16,6 +18,7 @@ import { getConfig } from "@/lib/config";
 import { getDb } from "@/lib/db/client";
 import { getGitHubStatus } from "@/lib/github/status";
 import { canBlock, canHandOverMainAdmin, canUnblock } from "@/lib/permissions";
+import { listWorkspaces } from "@/lib/workspaces";
 
 function Section({ title, children, aside }: { title: string; children: React.ReactNode; aside?: React.ReactNode }) {
   return (
@@ -38,10 +41,11 @@ export default async function Admin({
   const { notice, error } = await searchParams;
   const config = getConfig();
   const db = getDb();
-  const [people, audit, github] = await Promise.all([
+  const [people, audit, github, workspaces] = await Promise.all([
     listUsers(db),
     recentAudit(db, 50),
     getGitHubStatus(config),
+    listWorkspaces(db),
   ]);
   const mainAdmin = people.find((p) => p.isMainAdmin);
   const handOverTargets = people.filter((p) => canHandOverMainAdmin(me, p).ok);
@@ -57,6 +61,48 @@ export default async function Admin({
       </div>
       {notice ? <Notice kind="success">{notice}</Notice> : null}
       {error ? <Notice kind="error">{error}</Notice> : null}
+
+      <Section title="Workspace repos" aside={<span className="text-sm text-stone-500">{workspaces.length} connected</span>}>
+        <p className="mb-4 text-sm text-stone-600">
+          Each project has a workspace repo where its coordinator commits hand-offs. Start one from{" "}
+          <a href="https://github.com/HakimGtat/pitch-in/tree/main/templates/workspace" className="underline">
+            the workspace template
+          </a>
+          . The coordinator needs write access to it on GitHub, and the Pitch In App must be installed on it.
+        </p>
+        {workspaces.length ? (
+          <ul className="mb-5 divide-y divide-stone-100 text-sm">
+            {workspaces.map((w) => (
+              <li key={w.id} className="flex flex-wrap items-center justify-between gap-3 py-2">
+                <span>
+                  <a href={`https://github.com/${w.fullName}`} className="font-medium hover:underline">
+                    {w.fullName}
+                  </a>{" "}
+                  <span className="text-stone-500">coordinated by @{w.coordinatorHandle}</span>
+                </span>
+                <form action={adminRemoveWorkspace}>
+                  <input type="hidden" name="workspaceId" value={w.id} />
+                  <button className={secondaryButtonClass}>Remove</button>
+                </form>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+        <form action={adminConnectWorkspace} className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+          <label className="text-sm">
+            <span className="mb-1 block font-medium">Repo</span>
+            <input name="repo" required placeholder={`${config.org}/store-locator`} className={inputClass} />
+          </label>
+          <label className="text-sm">
+            <span className="mb-1 block font-medium">Coordinator</span>
+            <input name="coordinator" required placeholder="@github-login" className={inputClass} />
+          </label>
+          <button className={buttonClass}>Connect</button>
+        </form>
+        <p className="mt-2 text-xs text-stone-500">
+          The coordinator must have signed in once. Removing a repo only takes it off the board; <Code>handoffs/</Code> stays on GitHub.
+        </p>
+      </Section>
 
       <Section title="People" aside={<span className="text-sm text-stone-500">{people.length} {people.length === 1 ? "person" : "people"}</span>}>
         <div className="-mx-6 overflow-x-auto">

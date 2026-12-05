@@ -4,7 +4,10 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { blockUser, handOverMainAdmin, PermissionError, unblockUser } from "@/lib/admin";
 import { requireAdmin } from "@/lib/auth/current-user";
+import { getConfig } from "@/lib/config";
 import { getDb } from "@/lib/db/client";
+import { createWorkspaceGitHub } from "@/lib/github/app";
+import { connectWorkspace, removeWorkspace } from "@/lib/workspaces";
 
 /** Runs an admin change, then returns to the admin screen with a message. */
 async function adminChange(
@@ -49,5 +52,23 @@ export async function adminHandOver(formData: FormData) {
   await adminChange(
     (actorId) => handOverMainAdmin(getDb(), actorId, targetId(formData)),
     "Main admin role handed over.",
+  );
+}
+
+export async function adminConnectWorkspace(formData: FormData) {
+  const repo = String(formData.get("repo") ?? "");
+  const coordinator = String(formData.get("coordinator") ?? "");
+  await adminChange(
+    async (actorId) => {
+      await connectWorkspace(getDb(), createWorkspaceGitHub(getConfig()), actorId, repo, coordinator);
+    },
+    `Connected ${repo.trim()}. Its hand-offs now show on the board.`,
+  );
+}
+
+export async function adminRemoveWorkspace(formData: FormData) {
+  await adminChange(
+    (actorId) => removeWorkspace(getDb(), actorId, Number(formData.get("workspaceId"))),
+    "Workspace repo removed from the board. Nothing changed on GitHub.",
   );
 }

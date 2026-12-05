@@ -25,11 +25,12 @@ describe("GitHub App manifest", () => {
     expect(manifest.public).toBe(false);
   });
 
-  it("asks only to read repos and team membership", () => {
+  it("asks only to read repos, pull requests and team membership", () => {
     expect(manifest.default_permissions).toEqual({
       contents: "read",
       metadata: "read",
       members: "read",
+      pull_requests: "read",
     });
   });
 
