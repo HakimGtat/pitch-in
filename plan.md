@@ -57,9 +57,9 @@ Repos: <other owner/repo slugs the run needs, or nothing>
 ## Ground rules   (optional)
 ```
 
-Context is attached, not referenced: the coworker's Claude never sees the coordinator's chat. Shared material lives in `context/` in the workspace repo, and hand-offs point to it. Done when is a list of yes/no checks; the run copies them into RESULT.md with evidence for each. RESULT.md also says what was done, where it is, what was assumed, what is left, and how long the run took. How to return a result is a standing rule in the workspace `CLAUDE.md`, so it isn't a section of every hand-off.
+Context is attached, not referenced: the coworker's Claude never sees the coordinator's chat. Shared facts live in `FACTS.md` in the workspace repo (decisions, exact interfaces and data shapes, conventions), bulky material in `context/`, and hand-offs point to their sections. Done when is a list of yes/no checks; the run copies them into RESULT.md with evidence for each. RESULT.md also says what was done, where it is, what was assumed, what is left, and how long the run took. How to return a result is a standing rule in the workspace `CLAUDE.md`, so it isn't a section of every hand-off.
 
-The templates are in `templates/workspace/`: `CLAUDE.md` (rules for every run), `COORDINATOR.md` (instructions for the owner's coordinator), `.claude/skills/handoff*` (one skill per model), `.claude/settings.json` (sonnet, medium effort), `context/decisions.md` and an example hand-off. RESULT.md also states the model the run used. `src/lib/handoff.ts` parses hand-offs and results.
+The templates are in `templates/workspace/`: `CLAUDE.md` (rules for every run), `COORDINATOR.md` (instructions for the owner's coordinator), `.claude/skills/handoff*` (one skill per model), `.claude/settings.json` (sonnet, medium effort), `FACTS.md`, `context/` and an example hand-off. RESULT.md also states the model the run used. `src/lib/handoff.ts` parses hand-offs and results.
 
 ## Data model
 
@@ -115,6 +115,17 @@ Prototype run, 2026-12-05, on `PromptIn-test/pitch-in-sample-site` (an invented 
 The board ran locally (`next dev`, with `DEV_GITHUB_TOKEN` standing in for the App) against the real repo. It showed 001 to 003 done, 004 returned, 005 waiting and then open. Run in Claude sent a writer to `claude.ai/code?prompt=/handoff 006-accessibility-pass&repositories=PromptIn-test/pitch-in-sample-site`, and 006 then disappeared for the other account. An account without write access was refused with a clear message.
 
 Still open: one run from a real second account in a real web session, and the `/status` check that `/handoff-haiku` runs on Haiku there. The simulated runs set the model directly, so they don't prove that.
+
+### Cost rules from the head-to-head test (2026-12-05)
+
+A test on a small site found that handing off every piece matched one Opus session on quality but cost the owner about 1.9 times as much. Every session pays about 50k tokens to start, and the coordinator paid twice: once to plan and once for an Opus review that read everything. The templates now say:
+- Hand off only Medium and Heavy work, expected to cost at least five times what writing and checking the hand-off costs. Do Light work in the coordinator's session or bundle it.
+- Review by script: run the Done when checks and the hidden checks, and read code only where one fails. Work that needs judgement gets a Sonnet review hand-off.
+- Each workspace has a `FACTS.md` (decisions, interfaces and data shapes, conventions). Hand-offs stay short and point to its sections. A 142-word packet scored the same on Haiku as a 774-word one.
+- Every hand-off gives the exact interface and output shape. A run without it scored 0 of 17.
+- Runs use no messaging or chat tools.
+
+The test workspace `PromptIn-test/pitch-in-sample-site` still uses the older `context/decisions.md` layout.
 
 ## Later
 

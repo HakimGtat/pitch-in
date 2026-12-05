@@ -39,7 +39,7 @@ describe("parseHandoff", () => {
       id: "000-example",
       title: "Compare three free map tile providers for the store locator",
       kind: "research",
-      estimate: "Light",
+      estimate: "Medium",
       model: "sonnet",
       after: [],
       repos: [],
